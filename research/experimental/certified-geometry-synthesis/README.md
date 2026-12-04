@@ -36,3 +36,16 @@ The B5 toy oracle is executed unchanged: finite radius-one positive control, rem
 ## Qualification status at publication
 
 Local self-test: 1,420 checks PASS, Python compilation PASS. Six exact donor core files were reconstructed from connector-returned source and matched to their published Git blobs. Actual core-backed geometry 13/13, semantic replay 13/13, A1/A2 phase and quadratic controls, B5 4/4 and ten additional negative controls PASS; strict benchmark executed. Portable exact-core CLI spline and export/replay PASS. HTTP handler 4/4 and static Chromium rendering of those real records 4/4 PASS; direct browser navigation was administratively blocked. Full donor-tree Git extraction and complete test suites, exact-head hosted CI, owner Windows/Firefox browser end-to-end and distinct independent acceptance are **NOT RUN / HOLD**. See EVIDENCE.md and the portable raw JSON report. No native/STEP/CyberSand evidence; production NO-GO. No general algebraic/analytic decidability claim. No donor source modification or merge.
+
+## Qualification-gate correction (continuation, 4 December 2026)
+
+The original published evidence above remains attached to head `8832a872119948dc22081096745c7b42e9e19352`. The updated harness includes `qualification_gate.py`; retain it next to `lab.py` in portable copies. It now performs all 13 semantic replays as part of `--qualify`, discovers tests in all four pinned donor subtrees (B5's toy oracle is still run separately), checks conservative historical minimum test counts, refuses skipped/failed/missing/empty reports, and returns a nonzero exit status after writing the failure report. Core-only execution is explicitly `CORE_SUBSET_ONLY`, never a full-donor PASS. A PASS is only the scoped model discovery gate, not independent admission or a production decision.
+
+Run the new standalone qualification-boundary regressions with:
+
+```sh
+cd research/experimental/certified-geometry-synthesis
+python -m unittest -v test_qualification_gate.py
+```
+
+See `QUALIFICATION-CONTINUATION.md` for source-bound evidence and remaining HOLDs.

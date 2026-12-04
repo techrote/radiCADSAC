@@ -333,14 +333,14 @@ def synthesis(sources,req):
 
 
 def semantic_record(record):
-    if isinstance(record,dict):
-        return {k:semantic_record(v) for k,v in record.items() if k not in ('elapsed_ms','full_ms','incremental_ms')}
-    if isinstance(record,list): return [semantic_record(v) for v in record]
-    return record
+    # Lazy import: isolated donor workers do not import the parent-side gate.
+    from qualification_gate import semantic_record as project
+    return project(record)
 
 
 def semantic_equal(a,b):
-    return json.dumps(semantic_record(a),sort_keys=True,separators=(',',':'))==json.dumps(semantic_record(b),sort_keys=True,separators=(',',':'))
+    from qualification_gate import semantic_equal as compare
+    return compare(a,b)
 
 
 def main():
@@ -375,13 +375,22 @@ def main():
             result={'replay':'PASS','source_sha256':args.expected_source,'production_authorized':False}
         elif args.qualify:
             cases=[{'case':'circle','center':'1/2','radius':'1/6','height':y} for y in ('0','1/6','1/3')]+[{'case':'curve','root':r,'order':n} for r in ('0','1/2','1') for n in (1,2,3)]+[{'case':'spline','scale':'1'}]
-            results=[synthesis(sources,c) for c in cases]; phase={'mode':'phase','p':['0'],'t':'1/2'}; a=sources.run('A1',phase); b=sources.run('A2',phase)
+            results=[synthesis(sources,c) for c in cases]
+            for old in results:
+                need(semantic_equal(old,synthesis(sources,old['source'])),'QUALIFICATION_SEMANTIC_REPLAY_MISMATCH')
+            phase={'mode':'phase','p':['0'],'t':'1/2'}; a=sources.run('A1',phase); b=sources.run('A2',phase)
             need(a['receipt']['result']=='EXACT_ZERO' and b['receipt']['order']==2,'PHASE_SCALE_ORACLE')
-            result={'self_test':self_test(),'cases':results,'phase':{'A1':a,'A2':b,'basis_conversion':'A1 pi rate 1 = A2 2pi rate 1/2'},'quadratic':sources.run('A1',{'mode':'quadratic'}),'B5':sources.run('B5',{}),'benchmark':sources.run('B1',{'mode':'benchmark'}),'donor_suites':{'status':'NOT_RUN_CORE_SUBSET'} if args.core_dir else {lane:sources.run(lane,{'mode':'suite'}) for lane in ('A1','A2','B1')},'production_authorized':False}
+            result={'self_test':self_test(),'cases':results,'phase':{'A1':a,'A2':b,'basis_conversion':'A1 pi rate 1 = A2 2pi rate 1/2'},'quadratic':sources.run('A1',{'mode':'quadratic'}),'B5':sources.run('B5',{}),'benchmark':sources.run('B1',{'mode':'benchmark'}),'donor_suites':{'status':'NOT_RUN_CORE_SUBSET'} if args.core_dir else {lane:sources.run(lane,{'mode':'suite'}) for lane in ('A1','A2','B1','B5')},'production_authorized':False}
+            from qualification_gate import suite_gate
+            result['semantic_replays']={'passed':len(results),'total':len(cases)}
+            result['qualification']=suite_gate(result['donor_suites'],core_subset=bool(args.core_dir))
         else: result=synthesis(sources,bounded_json(args.case_json,2048))
         out=json.dumps(plain(result),indent=2)
         if args.out: Path(args.out).write_text(out+'\n',encoding='utf-8')
         else: print(out)
+        # Preserve the failing report before signalling failure to callers/CI.
+        if args.qualify and result['qualification']['status']=='FAIL':
+            raise SystemExit(1)
 
 if __name__=='__main__':
     main()
